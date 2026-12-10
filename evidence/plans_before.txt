@@ -1,0 +1,24 @@
+Q01 BEFORE
+
+EXPLAIN (ANALYZE, BUFFERS) 
+SELECT order_id, created_at, status_id, device_id 
+FROM orders 
+WHERE status_id IN (1, 2) 
+  AND created_at BETWEEN '2023-10-01' AND '2023-12-31' 
+ORDER BY created_at DESC;
+
+QUERY PLAN                                                                                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Sort  (cost=16.80..16.80 rows=1 width=16) (actual time=0.213..0.213 rows=0 loops=1)                                                      |
+|   Sort Key: created_at DESC                                                                                                              |
+|   Sort Method: quicksort  Memory: 25kB                                                                                                   |
+|   Buffers: shared hit=6                                                                                                                  |
+|   ->  Index Scan using idx_orders_status_planned on orders  (cost=0.29..16.79 rows=1 width=16) (actual time=0.172..0.172 rows=0 loops=1) |
+|         Index Cond: (status_id = ANY ('{1,2}'::integer[]))                                                                               |
+|         Filter: ((created_at >= '2023-10-01'::date) AND (created_at <= '2023-12-31'::date))                                              |
+|         Rows Removed by Filter: 31                                                                                                       |
+|         Buffers: shared hit=3                                                                                                            |
+| Planning:                                                                                                                                |
+|   Buffers: shared hit=164                                                                                                                |
+| Planning Time: 0.722 ms                                                                                                                  |
+| Execution Time: 0.266 ms                                                                                                                 |

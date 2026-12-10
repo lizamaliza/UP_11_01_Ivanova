@@ -1,0 +1,19 @@
+ Q08 AFTER 
+
+EXPLAIN (ANALYZE, BUFFERS) 
+SELECT order_id, created_at, status_id, device_id 
+FROM orders 
+WHERE status_id IN (1, 2) 
+  AND created_at BETWEEN '2023-10-01' AND '2023-12-31' 
+ORDER BY created_at DESC;
+
+QUERY PLAN                                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------- |
+| Index Scan Backward using idx_orders_created_at on orders  (cost=0.29..2.51 rows=1 width=16) (actual time=0.013..0.014 rows=0 loops=1) |
+|   Index Cond: ((created_at >= '2023-10-01'::date) AND (created_at <= '2023-12-31'::date))                                              |
+|   Filter: (status_id = ANY ('{1,2}'::integer[]))                                                                                       |
+|   Buffers: shared hit=2                                                                                                                |
+| Planning:                                                                                                                              |
+|   Buffers: shared hit=179 read=3                                                                                                       |
+| Planning Time: 0.947 ms                                                                                                                |
+| Execution Time: 0.061 ms                                                                                                               |                                                                                                        |
