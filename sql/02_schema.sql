@@ -1,8 +1,3 @@
-BEGIN;
-
-CREATE SCHEMA IF NOT EXISTS service_center;
-SET search_path TO service_center;
-
 CREATE TABLE order_statuses (
     status_id SERIAL PRIMARY KEY,
     status_name VARCHAR(50) NOT NULL UNIQUE,
@@ -47,13 +42,7 @@ CREATE TABLE orders (
 
     CONSTRAINT fk_order_device FOREIGN KEY (device_id) REFERENCES devices(device_id) ON DELETE RESTRICT,
     CONSTRAINT fk_order_employee FOREIGN KEY (employee_id) REFERENCES employees(employee_id) ON DELETE RESTRICT,
-    CONSTRAINT fk_order_status FOREIGN KEY (status_id) REFERENCES order_statuses(status_id),
-
-    CONSTRAINT chk_completed_date CHECK (
-        (status_id = (SELECT status_id FROM order_statuses WHERE status_name = 'completed') AND actual_end_date IS NOT NULL) 
-        OR 
-        (status_id != (SELECT status_id FROM order_statuses WHERE status_name = 'completed'))
-    )
+    CONSTRAINT fk_order_status FOREIGN KEY (status_id) REFERENCES order_statuses(status_id)
 );
 
 CREATE TABLE order_services (
@@ -66,4 +55,19 @@ CREATE TABLE order_services (
     CONSTRAINT fk_os_service FOREIGN KEY (service_id) REFERENCES services(service_id) ON DELETE RESTRICT
 );
 
-COMMIT;
+CREATE OR REPLACE FUNCTION check_completed_date()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF (SELECT status_name FROM order_statuses WHERE status_id = NEW.status_id) = 'completed' 
+       AND NEW.actual_end_date IS NULL THEN
+        RAISE EXCEPTION 'Для завершенного заказа (completed) необходимо указать actual_end_date';
+    END IF;
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_check_completed_date
+BEFORE INSERT OR UPDATE ON orders
+FOR EACH ROW
+EXECUTE FUNCTION check_completed_date();
+

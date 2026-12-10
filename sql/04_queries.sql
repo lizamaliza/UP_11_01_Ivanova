@@ -20,7 +20,7 @@ JOIN clients c ON d.client_id = c.client_id
 JOIN employees e ON o.employee_id = e.employee_id
 LIMIT 10;
 
--- Q04: Все клиенты с количеством заказов (LEFT JOIN)
+-- Q04: Все клиенты с количеством заказов 
 SELECT c.client_id, c.full_name, COUNT(o.order_id) AS total_orders
 FROM clients c
 LEFT JOIN devices d ON c.client_id = d.client_id
@@ -43,7 +43,7 @@ WHERE os.status_name = 'completed'
 GROUP BY e.employee_id, e.full_name
 HAVING COUNT(o.order_id) >= 2;
 
--- Q07: Заказы дороже среднего (CTE)
+-- Q07: Заказы дороже среднего 
 WITH OrderCosts AS (
     SELECT order_id, SUM(quantity * price_at_moment) AS total_cost
     FROM order_services
@@ -67,7 +67,7 @@ GROUP BY s.service_id, s.name
 ORDER BY total_qty DESC
 LIMIT 5;
 
--- Q10: Сводка по месяцам (количество по статусам)
+-- Q10: Сводка по месяцам 
 SELECT 
     DATE_TRUNC('month', o.created_at)::date AS month,
     COUNT(CASE WHEN os.status_name = 'accepted' THEN 1 END) AS accepted,

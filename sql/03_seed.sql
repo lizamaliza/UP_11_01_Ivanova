@@ -1,6 +1,3 @@
-BEGIN;
-SET search_path TO service_center;
-
 INSERT INTO order_statuses (status_name, description) VALUES 
 ('accepted', 'Принят'),
 ('in_progress', 'Выполняется'),
@@ -67,4 +64,3 @@ SELECT
 FROM generate_series(1, 120) AS i
 ON CONFLICT (order_id, service_id) DO NOTHING;
 
-COMMIT;
