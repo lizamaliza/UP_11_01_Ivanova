@@ -9,13 +9,7 @@ CREATE TABLE order_statuses (
     description TEXT
 );
 
-INSERT INTO order_statuses (status_name, description) VALUES 
-('accepted', 'Принят'),
-('in_progress', 'Выполняется'),
-('completed', 'Завершен'),
-('cancelled', 'Отменен');
-
-CREATE TABLE clients (
+CREATE TABLE clients ( 
     client_id SERIAL PRIMARY KEY,
     full_name VARCHAR(255) NOT NULL,
     phone VARCHAR(20) NOT NULL,

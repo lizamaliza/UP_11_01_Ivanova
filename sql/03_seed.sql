@@ -1,6 +1,12 @@
 BEGIN;
 SET search_path TO service_center;
 
+INSERT INTO order_statuses (status_name, description) VALUES 
+('accepted', 'Принят'),
+('in_progress', 'Выполняется'),
+('completed', 'Завершен'),
+('cancelled', 'Отменен');
+
 INSERT INTO clients (full_name, phone, email)
 SELECT 
     'Клиент ' || i, 
