@@ -16,11 +16,11 @@ SELECT
 FROM generate_series(1, 30) AS i;
 
 INSERT INTO employees (full_name, position) VALUES 
-('Иванов Иван Иванович', 'Мастер'),
-('Петров Петр Петрович', 'Мастер'),
-('Сидоров Сидор Сидорович', 'Приемщик'),
-('Смирнова Анна Сергеевна', 'Мастер'),
-('Кузнецов Алексей Владимирович', 'Менеджер'); 
+('Иванов Иван', 'Мастер'),
+('Петров Петр', 'Мастер'),
+('Сидоров Сидор', 'Приемщик'),
+('Смирнова Анна', 'Мастер'),
+('Кузнецов Алексей', 'Менеджер');
 
 INSERT INTO services (name, current_price) VALUES 
 ('Замена экрана', 5000.00),
@@ -32,40 +32,33 @@ INSERT INTO services (name, current_price) VALUES
 ('Замена динамика', 1200.00),
 ('Ремонт материнской платы', 8000.00),
 ('Замена камеры', 2500.00),
-('Диагностика', 0.00); 
+('Диагностика', 0.00);
 
-INSERT INTO orders (device_id, employee_id, created_at, planned_end_date, status, actual_end_date)
+INSERT INTO orders (device_id, employee_id, status_id, created_at, planned_end_date, actual_end_date)
 SELECT 
     (i % 30) + 1, 
     (i % 4) + 1, 
-    CURRENT_DATE - (i || ' days')::interval, 
-    CURRENT_DATE - (i || ' days')::interval + INTERVAL '3 days', 
-
     CASE 
-        WHEN i <= 10 THEN 'completed'
-        WHEN i <= 20 THEN 'cancelled'
-        WHEN i <= 30 THEN 'in_progress'
-        ELSE 'accepted'
+        WHEN i <= 10 THEN 3 
+        WHEN i <= 20 THEN 4 
+        WHEN i <= 30 THEN 2 
+        ELSE 1             
     END,
-    
+    CURRENT_DATE - (i || ' days')::interval,
+    CURRENT_DATE - (i || ' days')::interval + INTERVAL '3 days',
     CASE 
         WHEN i <= 10 THEN CURRENT_DATE - (i || ' days')::interval + INTERVAL '2 days'
         ELSE NULL
     END
 FROM generate_series(1, 50) AS i;
 
-UPDATE orders 
-SET planned_end_date = CURRENT_DATE - INTERVAL '2 days'
-WHERE status = 'in_progress' AND order_id % 2 = 0;
-
 INSERT INTO order_services (order_id, service_id, quantity, price_at_moment)
 SELECT 
     (i % 50) + 1, 
     (i % 10) + 1, 
-    (i % 3) + 1,  
+    (i % 3) + 1, 
     (SELECT current_price FROM services WHERE service_id = (i % 10) + 1)
 FROM generate_series(1, 120) AS i
-ON CONFLICT (order_id, service_id) DO NOTHING; 
-
+ON CONFLICT (order_id, service_id) DO NOTHING;
 
 COMMIT;
