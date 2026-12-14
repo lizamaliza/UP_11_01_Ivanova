@@ -1,10 +1,10 @@
-SET search_path TO service_center;
+SET search_path TO service_center, public;
 
 -- Q01: Активные заказы за период
 SELECT o.order_id, o.created_at, os.status_name, o.device_id
 FROM orders o
 JOIN order_statuses os ON o.status_id = os.status_id
-WHERE os.status_name IN ('accepted', 'in_progress') 
+WHERE os.status_name IN ('accepted', 'in_progress')
   AND o.created_at BETWEEN '2023-10-01' AND '2023-12-31'
 ORDER BY o.created_at DESC;
 
@@ -20,7 +20,7 @@ JOIN clients c ON d.client_id = c.client_id
 JOIN employees e ON o.employee_id = e.employee_id
 LIMIT 10;
 
--- Q04: Все клиенты с количеством заказов 
+-- Q04: Все клиенты с количеством заказов
 SELECT c.client_id, c.full_name, COUNT(o.order_id) AS total_orders
 FROM clients c
 LEFT JOIN devices d ON c.client_id = d.client_id
@@ -43,7 +43,7 @@ WHERE os.status_name = 'completed'
 GROUP BY e.employee_id, e.full_name
 HAVING COUNT(o.order_id) >= 2;
 
--- Q07: Заказы дороже среднего 
+-- Q07: Заказы дороже среднего
 WITH OrderCosts AS (
     SELECT order_id, SUM(quantity * price_at_moment) AS total_cost
     FROM order_services
@@ -56,7 +56,7 @@ WHERE total_cost > (SELECT AVG(total_cost) FROM OrderCosts);
 SELECT o.order_id, o.planned_end_date, os.status_name
 FROM orders o
 JOIN order_statuses os ON o.status_id = os.status_id
-WHERE o.planned_end_date < CURRENT_DATE 
+WHERE o.planned_end_date < CURRENT_DATE
   AND os.status_name IN ('accepted', 'in_progress');
 
 -- Q09: Топ-5 услуг
@@ -67,8 +67,8 @@ GROUP BY s.service_id, s.name
 ORDER BY total_qty DESC
 LIMIT 5;
 
--- Q10: Сводка по месяцам 
-SELECT 
+-- Q10: Сводка по месяцам
+SELECT
     DATE_TRUNC('month', o.created_at)::date AS month,
     COUNT(CASE WHEN os.status_name = 'accepted' THEN 1 END) AS accepted,
     COUNT(CASE WHEN os.status_name = 'in_progress' THEN 1 END) AS in_progress,
