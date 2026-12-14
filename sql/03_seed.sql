@@ -1,31 +1,39 @@
-INSERT INTO order_statuses (status_name, description) VALUES 
+BEGIN;
+SET search_path TO service_center, public;
+
+-- Статусы
+INSERT INTO order_statuses (status_name, description) VALUES
 ('accepted', 'Принят'),
 ('in_progress', 'Выполняется'),
 ('completed', 'Завершен'),
 ('cancelled', 'Отменен');
 
+-- Клиенты (20)
 INSERT INTO clients (full_name, phone, email)
-SELECT 
-    'Клиент ' || i, 
-    '+7999000' || LPAD(i::text, 4, '0'), 
+SELECT
+    'Клиент ' || i,
+    '+7999000' || LPAD(i::text, 4, '0'),
     'client' || i || '@mail.ru'
 FROM generate_series(1, 20) AS i;
 
+-- Устройства (30)
 INSERT INTO devices (client_id, model, serial_number)
-SELECT 
-    (i % 15) + 1, 
-    'Модель устройства ' || i, 
+SELECT
+    (i % 15) + 1,
+    'Модель устройства ' || i,
     'SN-' || i
 FROM generate_series(1, 30) AS i;
 
-INSERT INTO employees (full_name, position) VALUES 
+-- Сотрудники (5)
+INSERT INTO employees (full_name, position) VALUES
 ('Иванов Иван', 'Мастер'),
 ('Петров Петр', 'Мастер'),
 ('Сидоров Сидор', 'Приемщик'),
 ('Смирнова Анна', 'Мастер'),
 ('Кузнецов Алексей', 'Менеджер');
 
-INSERT INTO services (name, current_price) VALUES 
+-- Услуги (10)
+INSERT INTO services (name, current_price) VALUES
 ('Замена экрана', 5000.00),
 ('Замена аккумулятора', 3000.00),
 ('Чистка от пыли', 500.00),
@@ -37,30 +45,49 @@ INSERT INTO services (name, current_price) VALUES
 ('Замена камеры', 2500.00),
 ('Диагностика', 0.00);
 
+-- Заказы (50)
 INSERT INTO orders (device_id, employee_id, status_id, created_at, planned_end_date, actual_end_date)
-SELECT 
-    (i % 30) + 1, 
-    (i % 4) + 1, 
-    CASE 
-        WHEN i <= 10 THEN 3 
-        WHEN i <= 20 THEN 4 
-        WHEN i <= 30 THEN 2 
-        ELSE 1             
+SELECT
+    (i % 30) + 1,
+    (i % 4) + 1,
+    CASE
+        WHEN i <= 10 THEN 3
+        WHEN i <= 20 THEN 4
+        WHEN i <= 30 THEN 2
+        ELSE 1
     END,
     CURRENT_DATE - (i || ' days')::interval,
     CURRENT_DATE - (i || ' days')::interval + INTERVAL '3 days',
-    CASE 
+    CASE
         WHEN i <= 10 THEN CURRENT_DATE - (i || ' days')::interval + INTERVAL '2 days'
         ELSE NULL
     END
 FROM generate_series(1, 50) AS i;
 
+-- Позиции: по 2 разные услуги на каждый заказ (50 * 2 = 100)
 INSERT INTO order_services (order_id, service_id, quantity, price_at_moment)
-SELECT 
-    (i % 50) + 1, 
-    (i % 10) + 1, 
-    (i % 3) + 1, 
-    (SELECT current_price FROM services WHERE service_id = (i % 10) + 1)
-FROM generate_series(1, 120) AS i
+SELECT
+    o.order_id,
+    s.service_id,
+    1 + (random() * 2)::int,
+    s.current_price
+FROM orders o
+CROSS JOIN LATERAL (
+    SELECT service_id, current_price
+    FROM services
+    ORDER BY random()
+    LIMIT 2
+) s
 ON CONFLICT (order_id, service_id) DO NOTHING;
 
+-- Добираем ещё 60 позиций, чтобы точно было >100
+INSERT INTO order_services (order_id, service_id, quantity, price_at_moment)
+SELECT
+    1 + (random() * 49)::int,
+    1 + (random() * 9)::int,
+    1 + (random() * 2)::int,
+    (SELECT current_price FROM services WHERE service_id = 1 + (random() * 9)::int)
+FROM generate_series(1, 60)
+ON CONFLICT (order_id, service_id) DO NOTHING;
+
+COMMIT;
