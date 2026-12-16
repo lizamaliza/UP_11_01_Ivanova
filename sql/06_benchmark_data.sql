@@ -1,26 +1,31 @@
 BEGIN;
 SET search_path TO service_center, public;
 
--- Клиенты (добавляем 10 000)
 INSERT INTO clients (full_name, phone, email)
 SELECT
     'Нагрузочный Клиент ' || i,
     '+7999001' || LPAD(i::text, 5, '0'),
     'load' || i || '@mail.ru'
-FROM generate_series(21, 10020) AS i;
+FROM generate_series(21, 10020) AS i
+ON CONFLICT (email) DO NOTHING;
 
--- Устройства (добавляем 10 000)
 INSERT INTO devices (client_id, model, serial_number)
 SELECT
-    1 + (random() * 10019)::int,
+    c.client_id,
     'Load Model ' || i,
     'LOAD-SN-' || i
-FROM generate_series(31, 10030) AS i;
+FROM generate_series(31, 10030) AS i
+CROSS JOIN LATERAL (
+    SELECT client_id
+    FROM clients
+    ORDER BY random()
+    LIMIT 1
+) AS c
+ON CONFLICT (serial_number) DO NOTHING;
 
--- Заказы (10 000) с согласованной генерацией статуса и даты
 INSERT INTO orders (device_id, employee_id, status_id, created_at, planned_end_date, actual_end_date)
 SELECT
-    1 + (random() * 29)::int,
+    d.device_id,
     1 + (random() * 3)::int,
     v.status_id,
     v.created_at,
@@ -34,16 +39,33 @@ CROSS JOIN LATERAL (
     SELECT
         1 + (random() * 3)::int AS status_id,
         CURRENT_DATE - (random() * 1000)::int * INTERVAL '1 day' AS created_at
-) AS v;
+) AS v
+CROSS JOIN LATERAL (
+    SELECT device_id
+    FROM devices
+    ORDER BY random()
+    LIMIT 1
+) AS d;
 
--- Позиции (20 000)
 INSERT INTO order_services (order_id, service_id, quantity, price_at_moment)
 SELECT
-    1 + (random() * 10049)::int,
-    1 + (random() * 9)::int,
+    o.order_id,
+    s.service_id,
     1 + (random() * 2)::int,
-    (SELECT current_price FROM services WHERE service_id = 1 + (random() * 9)::int)
+    s.current_price
 FROM generate_series(1, 20000) AS i
+CROSS JOIN LATERAL (
+    SELECT order_id
+    FROM orders
+    ORDER BY random()
+    LIMIT 1
+) AS o
+CROSS JOIN LATERAL (
+    SELECT service_id, current_price
+    FROM services
+    ORDER BY random()
+    LIMIT 1
+) AS s
 ON CONFLICT (order_id, service_id) DO NOTHING;
 
 COMMIT;

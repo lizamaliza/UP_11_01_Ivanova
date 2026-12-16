@@ -69,16 +69,17 @@ CREATE TABLE order_services (
         REFERENCES services(service_id) ON DELETE RESTRICT
 );
 
-CREATE OR REPLACE FUNCTION check_completed_date()
+CREATE OR REPLACE FUNCTION service_center.check_completed_date()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF (SELECT status_name FROM order_statuses WHERE status_id = NEW.status_id) = 'completed'
+    IF (SELECT status_name FROM service_center.order_statuses WHERE status_id = NEW.status_id) = 'completed'
        AND NEW.actual_end_date IS NULL THEN
         RAISE EXCEPTION 'Для завершенного заказа (completed) необходимо указать actual_end_date';
     END IF;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+SET search_path = service_center, public;
 
 CREATE TRIGGER trg_check_completed_date
 BEFORE INSERT OR UPDATE ON orders
@@ -153,11 +154,23 @@ ON CONFLICT (order_id, service_id) DO NOTHING;
 
 INSERT INTO order_services (order_id, service_id, quantity, price_at_moment)
 SELECT
-    1 + (random() * 49)::int,
-    1 + (random() * 9)::int,
+    o.order_id,
+    s.service_id,
     1 + (random() * 2)::int,
-    (SELECT current_price FROM services WHERE service_id = 1 + (random() * 9)::int)
-FROM generate_series(1, 60)
+    s.current_price
+FROM generate_series(1, 60) AS i
+CROSS JOIN LATERAL (
+    SELECT order_id
+    FROM orders
+    ORDER BY random()
+    LIMIT 1
+) AS o
+CROSS JOIN LATERAL (
+    SELECT service_id, current_price
+    FROM services
+    ORDER BY random()
+    LIMIT 1
+) AS s
 ON CONFLICT (order_id, service_id) DO NOTHING;
 
 SET search_path TO service_center, public;

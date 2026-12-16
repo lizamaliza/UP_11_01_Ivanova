@@ -1,26 +1,18 @@
-BEGIN;
-
--- 1. Создаём пользовательскую схему
 CREATE SCHEMA IF NOT EXISTS service_center;
-
--- 2. Переключаем search_path, чтобы все объекты создавались в ней
 SET search_path TO service_center, public;
 
--- 3. Справочник статусов
 CREATE TABLE order_statuses (
     status_id SERIAL PRIMARY KEY,
     status_name VARCHAR(50) NOT NULL UNIQUE,
     description TEXT
 );
 
--- Заполняем статусы сразу
 INSERT INTO order_statuses (status_name, description) VALUES
 ('accepted', 'Принят'),
 ('in_progress', 'Выполняется'),
 ('completed', 'Завершен'),
 ('cancelled', 'Отменен');
 
--- 4. Клиенты
 CREATE TABLE clients (
     client_id SERIAL PRIMARY KEY,
     full_name VARCHAR(255) NOT NULL,
@@ -28,14 +20,12 @@ CREATE TABLE clients (
     email VARCHAR(100) UNIQUE
 );
 
--- 5. Сотрудники
 CREATE TABLE employees (
     employee_id SERIAL PRIMARY KEY,
     full_name VARCHAR(255) NOT NULL,
     position VARCHAR(100) NOT NULL
 );
 
--- 6. Устройства
 CREATE TABLE devices (
     device_id SERIAL PRIMARY KEY,
     client_id INT NOT NULL,
@@ -45,14 +35,12 @@ CREATE TABLE devices (
         REFERENCES clients(client_id) ON DELETE CASCADE
 );
 
--- 7. Услуги
 CREATE TABLE services (
     service_id SERIAL PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     current_price NUMERIC(10, 2) NOT NULL CHECK (current_price >= 0)
 );
 
--- 8. Заказы
 CREATE TABLE orders (
     order_id SERIAL PRIMARY KEY,
     device_id INT NOT NULL,
@@ -69,7 +57,6 @@ CREATE TABLE orders (
         REFERENCES order_statuses(status_id)
 );
 
--- 9. Позиции заказов (М:М)
 CREATE TABLE order_services (
     order_id INT NOT NULL,
     service_id INT NOT NULL,
@@ -82,22 +69,19 @@ CREATE TABLE order_services (
         REFERENCES services(service_id) ON DELETE RESTRICT
 );
 
--- 10. Триггер: completed => actual_end_date NOT NULL
-CREATE OR REPLACE FUNCTION check_completed_date()
+CREATE OR REPLACE FUNCTION service_center.check_completed_date()
 RETURNS TRIGGER AS $$
 BEGIN
-    IF (SELECT status_name FROM order_statuses WHERE status_id = NEW.status_id) = 'completed'
+    IF (SELECT status_name FROM service_center.order_statuses WHERE status_id = NEW.status_id) = 'completed'
        AND NEW.actual_end_date IS NULL THEN
         RAISE EXCEPTION 'Для завершенного заказа (completed) необходимо указать actual_end_date';
     END IF;
     RETURN NEW;
 END;
-$$ LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql
+SET search_path = service_center, public;
 
 CREATE TRIGGER trg_check_completed_date
 BEFORE INSERT OR UPDATE ON orders
 FOR EACH ROW
 EXECUTE FUNCTION check_completed_date();
-
-COMMIT;
-
